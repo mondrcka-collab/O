@@ -13,6 +13,7 @@ otvor `index.html`, nič sa neinštaluje.
   na osi kolies a body posadiť presne na čapy.
 - **Výsledky po zdvihu**: prevod (leverage ratio) a progresivita, anti-squat pre viac pastorkov, anti-rise,
   pedal kickback a rast reťaze, dráha osi, sila tlmiča a vidlice, vyváženie predok/zadok.
+- **Predstavec**: podložky, dĺžka a uhol predstavca, rise riadidiel → reach/stack a výška riadidiel bez jazdca aj v sagu.
 - **Jazdec a sag**: z hmotnosti jazdca, výbavy, bicykla a rozloženia váhy sa vypočíta sag vpredu aj vzadu,
   geometria so sagom a **odporúčaný tlak** (alebo tuhosť pružiny) pre cieľový sag.
 - **Kalibrácia**: zadaj nameraný sag pri známom tlaku a model sa doladí na tvoj konkrétny tlmič/vidlicu.
@@ -38,9 +39,18 @@ otvor `index.html`, nič sa neinštaluje.
   neodpružená hmotnosť.
 - Nerieši sa tlmenie, trenie tesnení, flex ani pneumatiky.
 
-**Preset Nicolai G1 29 · L** používa verejné čísla geometrie (HA 62,5°, zdvih 175 mm, reach/stack dopočítané
-pre veľkosť L). Polohy čapov a tlmič 230×65 sú odhad, dopočítaný tak, aby sedel zdvih 175 mm, progresivita
-okolo 28 % a anti-squat/anti-rise v sagu 100/62 % (hodnoty z recenzie Blister na G1 z roku 2025). Over ich podľa fotky svojho rámu.
+**Preset Nicolai / Geometron G1** – geometria z oficiálnej tabuľky (Geometron/Nicolai 2024+, veľkosti S–XXL,
+prepínač v záložke Geometria). Kinematika je naladená na údaje výrobcu: Horst link, vodorovný tlmič 230×65
+na vahadle s dvomi dierami (175 / 162 mm), prevod od ~3,3 s progresivitou 31 %, anti-squat 100 % v 30 % sagu
+(ťažisko 1180 mm, 32/44 z.) a anti-rise 62 % (ťažisko 950 mm). Polohy čapov sú odčítané z bočnej fotky výrobcu
+a doladené na tieto čísla – nie sú to výrobné CAD súradnice, over ich na svojom ráme. Mutátor zadného kolesa
+(29 / mullet / 27,5) drží výšku stredu.
+
+## 3D pohľad
+
+Model bicykla v 3D (three.js, pribalený v `js/vendor`): ťahaním sa otáča, kolieskom/dvoma prstami približuje,
+tlačidlá Bok / 3/4 / Spredu / Zozadu / Zhora. Pri „Prehrať zdvih“ sa celý mechanizmus aj pružina animujú.
+Úprava bodov a konštrukcia anti-squatu sú v 2D výkrese.
 
 ## Vývoj
 

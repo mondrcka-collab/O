@@ -102,6 +102,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ink);margin:0}
 .det b{color:var(--ink);font-weight:600}
 .quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
 .quick h2{grid-column:1/-1;margin:0}
+.quick .full2{grid-column:1/-1}
 .step{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
 .step button{border:0;border-radius:0;min-width:44px;justify-content:center;padding:0;font-size:20px}
 .step input{width:100%;border:0;text-align:center;font-family:var(--hd);font-size:22px;font-weight:600;min-height:44px;background:transparent}
@@ -205,3 +206,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   .pts td:first-child{grid-column:1/-1}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+.bikefig canvas.gl{position:absolute;inset:0;display:block;cursor:grab;touch-action:none;outline:none}
+.bikefig canvas.gl:active{cursor:grabbing}
+.bikefig.is3d{background:radial-gradient(120% 90% at 50% 20%,var(--bg) 0%,var(--plane) 100%)}
+.bikefig.is3d>svg{display:none}
+.bikefig:not(.is3d) canvas.gl{display:none!important}
+.hint3d{position:absolute;left:12px;bottom:8px;margin:0;font-size:13px;color:var(--ink2);pointer-events:none;z-index:1}
+.bikefig:not(.is3d) .hint3d{display:none}
+.views{display:flex;flex-wrap:wrap;gap:4px}
+.views button{min-height:36px;padding:0 10px;font-size:14px}

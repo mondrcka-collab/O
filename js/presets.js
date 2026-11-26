@@ -36,10 +36,12 @@
     { id: 'f34-29', label: '34 mm vidlica, 29″', stanchion: 34, a2cBase: 397, offset: 44 },
   ];
 
+  const cockpit = () => ({ headset: 8, spacers: 15, stemLen: 40, stemStack: 40, stemAngle: 0, barRise: 25, barWidth: 780 });
   const base = () => ({
+    cockpit: cockpit(),
     version: 1,
     wheels: { front: 380, rear: 380, frontId: '29', rearId: '29' },
-    rider: { mass: 80, gear: 5, bikeMass: 16, rearPct: 62, com: 1100, unsprungRear: 4.5, unsprungFront: 3 },
+    rider: { mass: 80, gear: 5, bikeMass: 16, rearPct: 62, com: 1100, comBrake: 950, unsprungRear: 4.5, unsprungFront: 3 },
     targets: { rear: 30, front: 20 },
     drivetrain: { ring: 32, cog: 51, cogsCompare: [10, 24], idler: { on: false, p: [-40, 120], teeth: 16 } },
   });
@@ -47,17 +49,22 @@
   const BIKES = [
     Object.assign(base(), {
       id: 'nicolai-g1-l',
-      name: 'Nicolai G1 29 · L (odhad)',
-      note: 'Geometria podľa verejných tabuliek G1 29 (2021): HA 62,5°, zdvih 175 mm. Polohy čapov a tlmič 230×65 sú odhad – presuň body podľa fotky svojho rámu.',
-      frame: { reach: 512, stack: 632, ha: 62.5, ht: 160, sta: 78.5, st: 450, cs: 491.5, bbDrop: 30, refA2C: 583, refOffset: 44, refFront: 380, refRear: 380 },
+      family: 'g1', size: 'L',
+      name: 'Nicolai / Geometron G1 · L',
+      note: 'Geometria z oficiálnej tabuľky G1 (Geometron/Nicolai 2024+). Kinematika naladená na oficiálne údaje: prevod od 3,4, progresivita 31 %, anti-squat 100 % a anti-rise 62 % v 30 % sagu, 162/175 mm zdvihu s tlmičom 230×65. Polohy čapov sú odčítané z fotky – over ich na svojom ráme.',
+      rider: { mass: 80, gear: 5, bikeMass: 17, rearPct: 62, com: 1180, comBrake: 950, unsprungRear: 4.5, unsprungFront: 3 },
+      frame: { reach: 500, stack: 657, ha: 63.2, ht: 140, sta: 78.5, st: 450, cs: 460, bbDrop: 30, refA2C: 583, refOffset: 44, refFront: 380, refRear: 380, keepGeo: true },
+      drivetrain: { ring: 32, cog: 44, cogsCompare: [10, 51], idler: { on: false, p: [-40, 120], teeth: 16 } },
       linkage: {
         type: 'fourbar', axleOn: 'cp', caliperOn: 'cp',
-        points: { A: [-15, 63.6], B: [-416.7, 6.4], C: [-156, 293.7], D: [-13.6, 243.1] },
-        shock1: { body: 'frame', p: [86.8, 91.3] }, shock2: { body: 'l2', p: [48.5, 318.1] },
+        points: { A: [-14.8, 74.9], B: [-375.4, 31.3], C: [-14.5, 308.7], D: [172.2, 213.2] },
+        shock1: { body: 'l2', p: [70.1, 311.1] }, shock2: { body: 'frame', p: [288, 384.8] },
+        alt: { on: false, label: '162 mm (horná diera)', mainLabel: '175 mm (spodná diera)', body: 'l2', p: [65.2, 327.7] },
         six: { on: false, E: [60, 200], F: [20, 230], G: [-90, 290], gBody: 'cp' },
       },
-      shock: { label: 'Vzduchový tlmič', e2e: 230, stroke: 65, spring: airShock(65, 190) },
-      fork: { label: 'Vidlica 38 mm', stanchion: 38, travel: 170, a2c: 583, offset: 44, spring: airFork(38, 170, 85) },
+      shock: { label: 'Fox DHX2 / EXT Storia (pružina)', e2e: 230, stroke: 65, spring: Object.assign(airShock(65, 190), { type: 'coil', rate: 450, preload: 2 }) },
+      fork: { label: 'Fox 38 / EXT Era 170 mm', stanchion: 38, travel: 170, a2c: 583, offset: 44, spring: airFork(38, 170, 85) },
+      cockpit: { headset: 8, spacers: 10, stemLen: 40, stemStack: 40, stemAngle: 0, barRise: 25, barWidth: 780 },
     }),
     Object.assign(base(), {
       id: 'tpl-horst',
@@ -103,5 +110,14 @@
     }),
   ];
 
-  return { WHEELS, SHOCK_SIZES, FORKS, BIKES, airShock, airFork };
+  // official G1 geometry (Geometron / Nicolai, 2024+), 29" base configuration
+  const G1_SIZES = {
+    S: { reach: 455, stack: 628, ha: 62.6, sta: 77.8, ht: 110, st: 390, cs: 446 },
+    M: { reach: 478, stack: 646, ha: 62.9, sta: 78.2, ht: 130, st: 435, cs: 454 },
+    L: { reach: 500, stack: 657, ha: 63.2, sta: 78.5, ht: 140, st: 450, cs: 460 },
+    XL: { reach: 515, stack: 678, ha: 63.5, sta: 78.8, ht: 160, st: 475, cs: 474 },
+    XXL: { reach: 535, stack: 685, ha: 63.8, sta: 78.8, ht: 170, st: 500, cs: 480 },
+  };
+
+  return { WHEELS, SHOCK_SIZES, FORKS, BIKES, G1_SIZES, airShock, airFork };
 });

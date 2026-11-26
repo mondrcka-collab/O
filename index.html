@@ -31,13 +31,24 @@
   <section class="band stage">
     <div class="drawing">
       <div class="toolbar">
+        <div class="seg" role="group" aria-label="Zobrazenie">
+          <button type="button" data-dim="3d" class="on">3D</button>
+          <button type="button" data-dim="2d">2D výkres</button>
+        </div>
         <div class="seg" role="group" aria-label="Stav bicykla">
           <button type="button" data-view="top">Bez jazdca</button>
           <button type="button" data-view="sag" class="on">S jazdcom (sag)</button>
           <button type="button" data-view="manual">Ručne</button>
         </div>
         <button type="button" id="btnPlay" class="ghost">Prehrať zdvih</button>
-        <div class="layers">
+        <div class="views" id="views3d">
+          <button type="button" data-v3="side">Bok</button>
+          <button type="button" data-v3="q34">3/4</button>
+          <button type="button" data-v3="front">Spredu</button>
+          <button type="button" data-v3="rear">Zozadu</button>
+          <button type="button" data-v3="top">Zhora</button>
+        </div>
+        <div class="layers" id="layers2d">
           <label><input type="checkbox" id="lyCons" checked> Anti-squat/rise</label>
           <label><input type="checkbox" id="lyPath" checked> Dráha osi</label>
           <label><input type="checkbox" id="lyChain" checked> Reťaz</label>
@@ -45,7 +56,7 @@
         </div>
         <button type="button" id="btnEdit" class="ghost">Upraviť body</button>
       </div>
-      <div class="fig bikefig" id="bikeFig"><svg id="bikeSvg" role="img" aria-label="Bočný pohľad na bicykel s mechanizmom zadného odpruženia"></svg></div>
+      <div class="fig bikefig" id="bikeFig"><p class="hint3d" id="hint3d">Ťahaj myšou alebo prstom na otáčanie, koliesko alebo dva prsty na priblíženie.</p><svg id="bikeSvg" role="img" aria-label="Bočný pohľad na bicykel s mechanizmom zadného odpruženia"></svg></div>
       <div class="editbar" id="editBar" hidden>
         <p class="hint">Ťahaj body myšou alebo prstom. Fotku bicykla (pohľad zo strany s prevodmi) môžeš vložiť pod nákres a body nastaviť presne na čapy.</p>
         <div class="btnrow">
@@ -127,7 +138,7 @@
       <div>
         <h3>Čo treba vedieť</h3>
         <p>Objemy komôr a priemery piestov sú všeobecné odhady. Najpresnejšie to bude, keď raz zmeriaš skutočný sag pri známom tlaku a v záložke Tlmič/Vidlica stlačíš <b>Kalibrovať</b>. Model nerieši tlmenie, trenie tesnení ani flex.</p>
-        <p>Preset Nicolai G1 používa verejné čísla geometrie (G1 29, 2021); polohy čapov sú dopočítané tak, aby sedel zdvih 175 mm, progresivita okolo 28 % a anti-squat/anti-rise v sagu 100/62 %. Over ich podľa fotky svojho rámu.</p>
+        <p>Preset Nicolai/Geometron G1 má oficiálnu geometriu všetkých veľkostí (S–XXL) a kinematiku naladenú na údaje výrobcu: 175/162 mm s tlmičom 230×65 (dve diery na vahadle), prevod 3,3 → 2,25, progresivita 31 %, anti-squat 100 % (ťažisko 1180 mm, 32/44 z.) a anti-rise 62 % (ťažisko 950 mm) v 30 % sagu. Polohy čapov sú odčítané z bočnej fotky výrobcu, preto ich over na svojom ráme.</p>
       </div>
     </div>
   </section>
@@ -150,7 +161,9 @@
 
 <script src="js/engine.js"></script>
 <script src="js/presets.js"></script>
+<script src="js/vendor/three.min.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/view3d.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/app.js"></script>
 </body>

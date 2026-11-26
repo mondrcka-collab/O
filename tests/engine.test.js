@@ -85,6 +85,31 @@ test('anti-squat construction for a single pivot (hand-checked)', () => {
   near(an.as, h / b.rider.com * 100, 0.05, 'AS');
 });
 
+test('G1 preset matches the published kinematics', () => {
+  const b = bike('nicolai-g1-l'), r = E.analyze(b);
+  near(r.summary.travel, 175, 1, 'travel 175');
+  near(r.summary.progression, 31, 1.5, 'progression 31 %');
+  // published: AS 100 % at 30 % sag (CoG 1180, 32/44), AR 62 % at 30 % sag (CoG 950)
+  b.shock.spring.rate = r.rec.rear.rate; b.fork.spring.psi = r.rec.front.psi;
+  const r2 = E.analyze(b);
+  near(r2.sagAntis.as, 100, 5, 'anti-squat'); near(r2.sagAntis.ar, 62, 5, 'anti-rise');
+  b.linkage.alt.on = true;
+  near(E.analyze(b).summary.travel, 162, 1, 'second shock hole gives 162 mm');
+});
+
+test('rear wheel mutator keeps the BB height on a mullet', () => {
+  const b = bike('nicolai-g1-l'), h0 = E.analyze(b).top.geo.bbh;
+  b.frame.bbDrop += 357 - b.wheels.rear; b.frame.refRear = 357; b.wheels.rear = 357;
+  near(E.analyze(b).top.geo.bbh, h0, 0.5, 'BB height');
+});
+
+test('more spacers raise the bar and pull it back', () => {
+  const b = bike('nicolai-g1-l'), g0 = E.analyze(b).top.geo;
+  b.cockpit.spacers += 20; const g1 = E.analyze(b).top.geo;
+  near(g1.barStack - g0.barStack, 20 * Math.sin(b.frame.ha * E.DEG), 0.2, 'stack');
+  assert.ok(g1.barReach < g0.barReach);
+});
+
 test('every preset analyses without errors', () => {
   for (const p of PR.BIKES) {
     const r = E.analyze(clone(p));

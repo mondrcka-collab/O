@@ -16,7 +16,7 @@
   const KEY = 'mtbkin.v1';
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } } };
   function fill(dst, src) { for (const k of Object.keys(src)) { if (dst[k] == null) dst[k] = clone(src[k]); else if (typeof src[k] === 'object' && !Array.isArray(src[k]) && typeof dst[k] === 'object') fill(dst[k], src[k]); } return dst; }
-  const normalize = b => { const t = PR.BIKES[1]; for (const k of ['wheels', 'rider', 'targets', 'drivetrain', 'frame', 'linkage', 'shock', 'fork']) { if (b[k] == null || typeof b[k] !== 'object') b[k] = clone(t[k]); else fill(b[k], t[k]); } fill(b.shock.spring, PR.airShock(+b.shock.stroke || 65)); fill(b.fork.spring, PR.airFork(36, +b.fork.travel || 160)); if (!b.id) b.id = uid(); if (typeof b.name !== 'string') b.name = 'Bicykel'; return b; };
+  const normalize = b => { const t = PR.BIKES[1]; for (const k of ['wheels', 'rider', 'targets', 'drivetrain', 'frame', 'linkage', 'shock', 'fork', 'cockpit']) { if (b[k] == null || typeof b[k] !== 'object') b[k] = clone(t[k]); else fill(b[k], t[k]); } fill(b.shock.spring, PR.airShock(+b.shock.stroke || 65)); fill(b.fork.spring, PR.airFork(36, +b.fork.travel || 160)); if (!b.id) b.id = uid(); if (typeof b.name !== 'string') b.name = 'Bicykel'; return b; };
   let store = null;
   try { store = JSON.parse(ls.get(KEY) || 'null'); } catch (e) { store = null; }
   if (!store || !Array.isArray(store.bikes) || !store.bikes.length) store = { bikes: PR.BIKES.map(clone), cur: PR.BIKES[0].id };
@@ -34,7 +34,7 @@
   function doUndo() { if (!undo.length) return; const j = undo.pop(); const b = JSON.parse(j); const i = store.bikes.findIndex(x => x.id === bike.id); store.bikes[i] = b; bike = b; snap = j; $('#btnUndo').disabled = !undo.length; save(); recompute(); renderPanel(); }
 
   /* ---------- state ---------- */
-  const ui = { view: 'sag', rearY: 0, forkS: 0, playing: false, anim: 0, edit: false, tab: 'rider', aligning: 0, alignPts: [], layers: { cons: true, path: true, chain: true, com: true } };
+  const ui = { dim: window.THREE ? '3d' : '2d', view: 'sag', rearY: 0, forkS: 0, playing: false, anim: 0, edit: false, tab: 'rider', aligning: 0, alignPts: [], layers: { cons: true, path: true, chain: true, com: true } };
   let res = null, vb = null;
   function recompute() {
     try { res = E.analyze(bike); } catch (e) { res = { ok: false, errors: ['Výpočet zlyhal: ' + e.message], warns: [] }; }
@@ -51,7 +51,7 @@
     $('#bikeNote').textContent = bike.note || 'Vlastný bicykel. Zadaj geometriu a body zadnej stavby, nasaď tlmiče a jazdca.';
     $('#btnDel').disabled = store.bikes.length < 2;
   }
-  function selectBike(id) { bike = store.bikes.find(b => b.id === id) || store.bikes[0]; undo = []; snap = JSON.stringify(bike); $('#btnUndo').disabled = true; ui.aligning = 0; renderPicker(); save(); recompute(); renderPanel(); }
+  function selectBike(id) { if (v3) v3.recentre(); bike = store.bikes.find(b => b.id === id) || store.bikes[0]; undo = []; snap = JSON.stringify(bike); $('#btnUndo').disabled = true; ui.aligning = 0; renderPicker(); save(); recompute(); renderPanel(); }
   function addBike(b) { b = normalize(b); b.id = uid(); store.bikes.push(b); selectBike(b.id); }
   $('#bikeSel').addEventListener('change', e => selectBike(e.target.value));
   $('#addSel').addEventListener('change', e => { const t = PR.BIKES.find(b => b.id === e.target.value); if (t) { const b = clone(t); b.name = t.name.replace(/ \(odhad\)$/, '') + ' – môj'; addBike(b); } e.target.value = ''; });
@@ -84,12 +84,13 @@
 
     // quick controls (rebuilt only when the spring types change, so typing keeps focus)
     const sh = bike.shock.spring, fo = bike.fork.spring;
-    const sig = sh.type + fo.type, q = $('#quick');
+    const al = bike.linkage.alt, sig = sh.type + fo.type + (al ? al.label : ''), q = $('#quick');
     const stp = (k, label, unit, step, dec) => `<div class="fld"><span>${label}</span><div class="step"><button type="button" data-inc="${-step}" data-for="${k}" aria-label="Menej">−</button><input data-k="${k}" id="q-${k.replace(/\./g, '-')}" inputmode="decimal" autocomplete="off" data-step="${step}" data-dec="${dec || 0}"><em>${unit}</em><button type="button" data-inc="${step}" data-for="${k}" aria-label="Viac">+</button></div></div>`;
     if (q.dataset.sig !== sig) q.innerHTML = '<h2>Rýchle nastavenie</h2>' +
       stp('rider.mass', 'Jazdec', 'kg', 1) + stp('rider.rearPct', 'Váha na zadnom kolese', '%', 1) +
       (sh.type === 'coil' ? stp('shock.spring.rate', 'Pružina tlmiča', 'lb/in', 25) : stp('shock.spring.psi', 'Tlak v tlmiči', 'psi', 5)) +
-      (fo.type === 'coil' ? stp('fork.spring.rate', 'Pružina vidlice', 'lb/in', 2) : stp('fork.spring.psi', 'Tlak vo vidlici', 'psi', 2));
+      (fo.type === 'coil' ? stp('fork.spring.rate', 'Pružina vidlice', 'lb/in', 2) : stp('fork.spring.psi', 'Tlak vo vidlici', 'psi', 2)) +
+      (al ? '<div class="fld full2"><span>Poloha tlmiča na vahadle</span><div class="chips"><button type="button" data-act="alt" data-v="0">' + esc(al.mainLabel || 'Hlavná diera') + '</button><button type="button" data-act="alt" data-v="1">' + esc(al.label || 'Alternatívna') + '</button></div></div>' : '');
     q.dataset.sig = sig;
 
     // recommendation
@@ -108,7 +109,7 @@
     // geometry table
     if (ok) {
       const a = res.top.geo, b = res.sagPose.geo;
-      const rows = [['Uhol hlavy', 'ha', 1, '°'], ['Uhol sedla (eff.)', 'sta', 1, '°'], ['Reach', 'reach', 0, ' mm'], ['Stack', 'stack', 0, ' mm'], ['Výška stredu', 'bbh', 0, ' mm'], ['BB drop', 'bbDrop', 0, ' mm'], ['Rázvor', 'wb', 0, ' mm'], ['Zadná stavba', 'cs', 0, ' mm'], ['Trail', 'trail', 0, ' mm']];
+      const rows = [['Uhol hlavy', 'ha', 1, '°'], ['Uhol sedla (eff.)', 'sta', 1, '°'], ['Reach', 'reach', 0, ' mm'], ['Stack', 'stack', 0, ' mm'], ['Výška stredu', 'bbh', 0, ' mm'], ['BB drop', 'bbDrop', 0, ' mm'], ['Rázvor', 'wb', 0, ' mm'], ['Zadná stavba', 'cs', 0, ' mm'], ['Trail', 'trail', 0, ' mm'], ['Riadidlá – reach', 'barReach', 0, ' mm'], ['Riadidlá – stack', 'barStack', 0, ' mm'], ['Riadidlá nad zemou', 'barH', 0, ' mm']];
       $('#geoTable').innerHTML = '<thead><tr><th></th><th>Bez jazdca</th><th>S jazdcom</th><th>Rozdiel</th></tr></thead><tbody>' +
         rows.map(r => { const d = b[r[1]] - a[r[1]]; return `<tr><td>${r[0]}</td><td>${nf(a[r[1]], r[2])}${r[3]}</td><td>${nf(b[r[1]], r[2])}${r[3]}</td><td class="d">${d >= 0 ? '+' : '−'}${nf(Math.abs(d), r[2])}</td></tr>`; }).join('') + '</tbody>';
     } else $('#geoTable').innerHTML = '';
@@ -132,6 +133,12 @@
 
   /* ---------- drawing ---------- */
   const svg = $('#bikeSvg'), fig = $('#bikeFig');
+  let v3 = null;
+  try { v3 = window.MTB_3D && window.MTB_3D.create(fig); } catch (e) { v3 = null; }
+  if (!v3) { ui.dim = '2d'; $$('[data-dim]').forEach(b => { if (b.dataset.dim === '3d') b.disabled = true; }); }
+  $$('[data-dim]').forEach(b => b.addEventListener('click', () => { ui.dim = b.dataset.dim; $$('[data-dim]').forEach(x => { x.classList.toggle('on', x.dataset.dim === ui.dim); x.setAttribute('aria-pressed', x.dataset.dim === ui.dim); }); renderBike(); }));
+  $$('[data-v3]').forEach(b => b.addEventListener('click', () => v3 && v3.setView(b.dataset.v3)));
+
   let lastHit = null;
   function poseNow() {
     if (ui.edit || !res || !res.ok) {
@@ -153,6 +160,10 @@
       if (res && res.ok) { g = res.top.gr; Ra = res.top.Ra; Fa = res.top.Fa; }
       vb = D.bounds(bike, g, Ra, Fa, ui.layers.com || ui.layers.cons);
     }
+    const use3d = ui.dim === '3d' && !ui.edit && v3;
+    fig.classList.toggle('is3d', !!use3d);
+    $('#views3d').hidden = !use3d; $('#layers2d').hidden = !!use3d;
+    if (use3d) v3.update({ bike, res, m: p.m, st: p.st, gr: p.gr, s: p.s });
     const photo = photoOf(bike.id);
     lastHit = D.render(svg, { bike, res, m: p.m, st: p.st, gr: p.gr, s: p.s, vb, layers: ui.layers, antis: ui.edit ? null : p.antis, edit: ui.edit, photo, photoOn: ui.edit, aligning: ui.aligning });
     fig.classList.toggle('editing', ui.edit);
@@ -196,13 +207,13 @@
   const setPoint = (id, p) => {
     const r = n => Math.round(n * 10) / 10, L = bike.linkage;
     if ('ABCD'.includes(id) && id.length === 1) L.points[id] = [r(p.x), r(p.y)];
-    else if (id === 's1') L.shock1.p = [r(p.x), r(p.y)];
+    else if (id === 's1') { if (L.alt && L.alt.on) L.alt.p = [r(p.x), r(p.y)]; else L.shock1.p = [r(p.x), r(p.y)]; }
     else if (id === 's2') L.shock2.p = [r(p.x), r(p.y)];
     else if ('EFG'.includes(id) && id.length === 1) L.six[id] = [r(p.x), r(p.y)];
     else if (id === 'idler') bike.drivetrain.idler.p = [r(p.x), r(p.y)];
     else if (id === 'axle') { bike.frame.bbDrop = r(p.y); bike.frame.cs = r(Math.hypot(p.x, p.y)); }
   };
-  const getPoint = id => { const L = bike.linkage; if (id.length === 1 && 'ABCD'.includes(id)) return E.P(L.points[id]); if (id === 's1') return E.P(L.shock1.p); if (id === 's2') return E.P(L.shock2.p); if (id.length === 1) return E.P(L.six[id]); if (id === 'idler') return E.P(bike.drivetrain.idler.p); return E.rearAxle0(bike); };
+  const getPoint = id => { const L = bike.linkage; if (id.length === 1 && 'ABCD'.includes(id)) return E.P(L.points[id]); if (id === 's1') return E.P(L.alt && L.alt.on ? L.alt.p : L.shock1.p); if (id === 's2') return E.P(L.shock2.p); if (id.length === 1) return E.P(L.six[id]); if (id === 'idler') return E.P(bike.drivetrain.idler.p); return E.rearAxle0(bike); };
   let drag = null;
   const spt = e => { const r = svg.getBoundingClientRect(); return E.v(e.clientX - r.left, e.clientY - r.top); };
   svg.addEventListener('pointerdown', e => {
@@ -378,18 +389,25 @@
       fld('rider.mass', 'Hmotnosť jazdca', 'kg', { step: 1 }) + fld('rider.gear', 'Výbava (batoh, chrániče…)', 'kg', { step: 0.5 }) + fld('rider.bikeMass', 'Hmotnosť bicykla', 'kg', { step: 0.5 }) +
       fld('rider.rearPct', 'Podiel váhy na zadnom kolese', '%', { step: 1 }) +
       `<div class="fld"><span>Postoj</span><div class="chips"><button type="button" data-act="pct" data-v="70">Sed 70 %</button><button type="button" data-act="pct" data-v="62">Stoj 62 %</button><button type="button" data-act="pct" data-v="55">Útok 55 %</button></div></div>` +
-      fld('rider.com', 'Výška ťažiska nad zemou', 'mm', { step: 10 }) + fld('rider.unsprungRear', 'Neodpružená hmotnosť vzadu', 'kg', { step: 0.1, dec: 1 }) + fld('rider.unsprungFront', 'Neodpružená hmotnosť vpredu', 'kg', { step: 0.1, dec: 1 }) +
+      fld('rider.com', 'Ťažisko pri šliapaní (anti-squat)', 'mm', { step: 10 }) + fld('rider.comBrake', 'Ťažisko pri brzdení (anti-rise)', 'mm', { step: 10 }) + fld('rider.unsprungRear', 'Neodpružená hmotnosť vzadu', 'kg', { step: 0.1, dec: 1 }) + fld('rider.unsprungFront', 'Neodpružená hmotnosť vpredu', 'kg', { step: 0.1, dec: 1 }) +
       '<h3>Cieľový sag</h3>' + fld('targets.rear', 'Vzadu (% zdvihu tlmiča)', '%', { step: 1 }) + fld('targets.front', 'Vpredu (% zdvihu vidlice)', '%', { step: 1 }) +
       '<p class="full">Neodpružená hmotnosť: koleso s plášťom, kazeta, brzda a približne polovica zadnej stavby. Výška ťažiska jazdca s bicyklom v stoji býva 1 000–1 200 mm.</p>' },
     { id: 'geo', name: 'Geometria', html: () =>
       txt('name', 'Názov bicykla', { cls: 'full' }) +
       '<h3>Rám (podľa tabuľky výrobcu)</h3>' +
+      (bike.family === 'g1' ? sel('size', 'Veľkosť G1 (oficiálna tabuľka)', Object.keys(PR.G1_SIZES).map(k => [k, k])) : '') +
       fld('frame.reach', 'Reach', 'mm') + fld('frame.stack', 'Stack', 'mm') + fld('frame.ha', 'Uhol hlavy', '°', { dec: 2, step: 0.25 }) + fld('frame.sta', 'Uhol sedla (efektívny)', '°', { dec: 2, step: 0.25 }) +
       fld('frame.cs', 'Zadná stavba (chainstay)', 'mm') + fld('frame.bbDrop', 'BB drop', 'mm') + fld('frame.ht', 'Dĺžka hlavovej rúry', 'mm') + fld('frame.st', 'Dĺžka sedlovej rúry', 'mm') +
       '<h3>Tabuľka platí pre</h3>' + fld('frame.refA2C', 'Dĺžku vidlice (A2C)', 'mm') + fld('frame.refOffset', 'Offset vidlice', 'mm') + sel('frame.refFront', 'Predné koleso', wheelOpts, { num: true }) + sel('frame.refRear', 'Zadné koleso', wheelOpts, { num: true }) +
       '<h3>Nasadené kolesá</h3>' + sel('wheels.front', 'Predné koleso', wheelOpts, { num: true }) + sel('wheels.rear', 'Zadné koleso', wheelOpts, { num: true }) +
+      chk('frame.keepGeo', 'Mutátor / flip chip: pri inom zadnom kolese zachovať výšku stredu') +
       fld('wheels.front', 'Polomer predného (vlastný)', 'mm', { id: 'f-wheels-front-r' }) + fld('wheels.rear', 'Polomer zadného (vlastný)', 'mm', { id: 'f-wheels-rear-r' }) +
-      '<p class="full">Geometria sa prepočíta, keď nasadíš inú vidlicu, iný tlmič alebo kolesá (napr. mullet 29/27,5). Výsledok vidíš v tabuľke Geometria hore.</p>' },
+      '<p class="full">Geometria sa prepočíta, keď nasadíš inú vidlicu, iný tlmič alebo kolesá (napr. mullet 29/27,5). Pri G1 mutátory pri zmene zadného kolesa udržia výšku stredu – nechaj zaškrtnuté. Bez mutátora sa zadok s menším kolesom zníži a hlava zostrmie, uhly sa zmenia aj pri menšom prednom kolese.</p>' },
+    { id: 'cockpit', name: 'Predstavec', html: () =>
+      fld('cockpit.headset', 'Horná miska hlavového zloženia', 'mm') + fld('cockpit.spacers', 'Podložky pod predstavcom', 'mm', { step: 5 }) +
+      fld('cockpit.stemLen', 'Dĺžka predstavca', 'mm', { step: 5 }) + fld('cockpit.stemStack', 'Výška upnutia predstavca', 'mm') + fld('cockpit.stemAngle', 'Uhol predstavca (+ hore)', '°') +
+      fld('cockpit.barRise', 'Zdvih riadidiel (rise)', 'mm', { step: 5 }) + fld('cockpit.barWidth', 'Šírka riadidiel', 'mm', { step: 10 }) +
+      '<p class="full">Výsledok – reach, stack a výška riadidiel bez jazdca a v sagu – je v tabuľke Geometria hore. Viac podložiek alebo väčší rise posunie riadidlá hore a zároveň dozadu (pozdĺž osi hlavy), takže sa skráti efektívny reach.</p>' },
     { id: 'link', name: 'Zadná stavba', html: () => {
       const L = bike.linkage, four = L.type !== 'single', six = L.six && L.six.on;
       const bo = bodyOpts();
@@ -400,11 +418,13 @@
         (four ? sel('linkage.axleOn', 'Zadná os je na', [['cp', 'Spojke (Horst, VPP, DW…)'], ['l1', 'Spodnom ramene (jednočap s pákou)'], ['l2', 'Vahadle']]) : '') +
         (four ? sel('linkage.caliperOn', 'Strmeň brzdy je na', [['cp', 'Spojke'], ['l1', 'Spodnom ramene'], ['l2', 'Vahadle']]) : '') +
         chk('linkage.six.on', 'Tlmič poháňa ďalšie vahadlo (6-čap)') +
+        (L.alt ? chk('linkage.alt.on', 'Tlmič v alternatívnej diere: ' + esc(L.alt.label || 'T1′')) : '') +
         `<div class="full scroll"><table class="pts"><thead><tr><th>Bod</th><th>x, mm</th><th>y, mm</th><th>Na článku</th></tr></thead><tbody>` +
         `<tr><td><b>Os</b> zadná os – z dĺžky stavby a BB dropu</td><td id="axX">${nf(ax.x, 1)}</td><td id="axY">${nf(ax.y, 1)}</td><td>záložka Geometria</td></tr>` +
         prow('linkage.points.A', 'A', four ? ' čap spodného ramena na ráme (hlavný čap)' : ' hlavný čap kyvnej vidlice') +
         (four ? prow('linkage.points.B', 'B', ' spodné rameno – spojka (pri Horst čap na stavbe)') + prow('linkage.points.C', 'C', ' spojka – vahadlo') + prow('linkage.points.D', 'D', ' čap vahadla na ráme') : '') +
         srow('linkage.shock1', 'T1', ' oko tlmiča 1') + srow('linkage.shock2', 'T2', ' oko tlmiča 2') +
+        (L.alt ? `<tr><td><b>T1′</b> alternatívna diera pre oko 1</td><td>${inpCell('linkage.alt.p.0')}</td><td>${inpCell('linkage.alt.p.1')}</td><td></td></tr>` : '') +
         (six ? prow('linkage.six.E', 'E', ' čap vahadla 2 na ráme') + prow('linkage.six.F', 'F', ' vahadlo 2 – tiahlo') + `<tr><td><b>G</b> tiahlo – mechanizmus</td><td>${inpCell('linkage.six.G.0')}</td><td>${inpCell('linkage.six.G.1')}</td><td><select data-k="linkage.six.gBody" data-type="str" id="${fid('linkage.six.gBody')}" aria-label="G – na článku">${bo.filter(x => ['l1', 'cp', 'l2'].includes(x[0])).map(x => `<option value="${x[0]}">${x[1]}</option>`).join('')}</select></td></tr>` : '') +
         `</tbody></table></div>` +
         `<p class="full">Najrýchlejšie: hore stlač <b>Upraviť body</b>, vlož fotku bicykla zboku, zarovnaj ju na osi kolies a body potiahni na stredy čapov. Body zadávaš v polohe bez jazdca (tlmič vytiahnutý). Vzdialenosť T1–T2 má byť dĺžka tlmiča oko-oko.</p>`;
@@ -450,6 +470,7 @@
     for (const k of ['shock', 'fork']) { const el = $('#cal-' + k); if (el) el.textContent = nf(+bike[k].spring.calib || 1, 2); }
     if ($('#axX')) { const ax = E.rearAxle0(bike); $('#axX').textContent = nf(ax.x, 1); $('#axY').textContent = nf(ax.y, 1); }
     $('#btnUndo').disabled = !undo.length;
+    for (const el of $$('[data-act=alt]')) el.setAttribute('aria-pressed', String((el.dataset.v === '1') === !!(bike.linkage.alt && bike.linkage.alt.on)));
   }
   // sensible starting dyad for the 6-bar option: driven from the coupler near C, rocker pivot on the frame
   function initSix() {
@@ -471,6 +492,9 @@
     'fork.travel': (o, n) => { if (o != null && n != null) bike.fork.a2c = Math.round((+bike.fork.a2c + (n - o)) * 10) / 10; },
     'linkage.type': (o, n) => { if (n === 'single') { bike.linkage.axleOn = 'l1'; bike.linkage.caliperOn = 'l1'; for (const s of ['shock1', 'shock2']) if (['cp', 'l2'].includes(bike.linkage[s].body)) bike.linkage[s].body = 'l1'; } else { bike.linkage.axleOn = 'cp'; bike.linkage.caliperOn = 'cp'; } return true; },
     'linkage.six.on': (o, n) => { if (n) initSix(); return true; },
+    'linkage.alt.on': () => true,
+    'wheels.rear': (o, n) => { if (bike.frame.keepGeo && o != null && n != null) { bike.frame.bbDrop = Math.round((+bike.frame.bbDrop + (n - o)) * 10) / 10; bike.frame.refRear = n; } },
+    'size': (o, n) => { const g = PR.G1_SIZES[n]; if (!g) return; const dcs = g.cs - bike.frame.cs; Object.assign(bike.frame, g); const B = bike.linkage.points.B; B[0] = Math.round((B[0] - dcs) * 10) / 10; return true; },
     'shock.spring.type': () => true, 'fork.spring.type': () => true,
   };
   function onField(el, final) {
@@ -508,6 +532,7 @@
     if (b.dataset.set) { setP(bike, b.dataset.set, +b.dataset.v); commit(); recompute(); return; }
     const act = b.dataset.act; if (!act) return;
     if (act === 'pct') { bike.rider.rearPct = +b.dataset.v; commit(); recompute(); }
+    if (act === 'alt') { bike.linkage.alt.on = b.dataset.v === '1'; commit(); recompute(); if (ui.tab === 'link') renderPanel(); }
     if (act === 'calib' || act === 'calibReset') {
       const kind = b.dataset.v, sp = bike[kind].spring;
       if (act === 'calibReset') { sp.calib = 1; commit(); recompute(); return; }

@@ -85,6 +85,19 @@
     return { htTop: headTop(bike), htBottom, crown, crownFwd, axle, lowerTop, d: st.d, n: st.n, tc };
   }
 
+  // stem + handlebar (frame coords): steerer top, stem clamp centre, bar centre
+  function cockpit(bike) {
+    const f = bike.frame, c = bike.cockpit || {}, ha = f.ha * DEG;
+    const up = v(-Math.cos(ha), Math.sin(ha)), fwd = v(Math.sin(ha), Math.cos(ha));
+    const top = add(headTop(bike), mul(up, (+c.headset || 0) + (+c.spacers || 0)));
+    const stemC = add(top, mul(up, (+c.stemStack || 40) / 2));
+    const a = (+c.stemAngle || 0) * DEG, dir = v(fwd.x * Math.cos(a) - fwd.y * Math.sin(a), fwd.x * Math.sin(a) + fwd.y * Math.cos(a));
+    const clamp = add(stemC, mul(dir, +c.stemLen || 0));
+    const bar = add(clamp, v(0, +c.barRise || 0));
+    const capTop = add(top, mul(up, (+c.stemStack || 40) + 5));
+    return { top, stemC, clamp, bar, capTop, up };
+  }
+
   const BODY_NAMES = { frame: 'Rám', l1: 'Spodné rameno', cp: 'Spojka / zadná stavba', l2: 'Vahadlo (rocker)', r2: 'Vahadlo 2', l3: 'Tiahlo' };
 
   function model(bike) {
@@ -95,7 +108,7 @@
       A: P(pt.A), B: P(pt.B), C: P(pt.C), D: P(pt.D),
       axleOn: L.type === 'single' ? 'l1' : (L.axleOn || 'cp'),
       caliperOn: L.type === 'single' ? 'l1' : (L.caliperOn || L.axleOn || 'cp'),
-      s1: { body: L.shock1.body, p: P(L.shock1.p) },
+      s1: L.alt && L.alt.on ? { body: L.alt.body || L.shock1.body, p: P(L.alt.p) } : { body: L.shock1.body, p: P(L.shock1.p) },
       s2: { body: L.shock2.body, p: P(L.shock2.p) },
       six: !!(L.six && L.six.on),
     };
@@ -198,6 +211,7 @@
       reach: ht.x - bb.x, stack: ht.y - bb.y, bbh: gr.bbh,
       wb: fg.x - rg.x, cs: dist(Ra, v(0, 0)), csH: bb.x - rg.x, front: fg.x - bb.x,
       bbDrop: rg.y - bb.y, trail,
+      barReach: gr.to(cockpit(bike).bar).x - bb.x, barStack: gr.to(cockpit(bike).bar).y - bb.y, barH: gr.to(cockpit(bike).bar).y,
     };
   }
 
@@ -357,7 +371,7 @@
     const bic = toH(icH(m, st, m.caliperOn));
     const hAR = heightOn(bic);
     return {
-      as: hAS == null ? null : hAS / h * 100, ar: hAR == null ? null : hAR / h * 100,
+      as: hAS == null ? null : hAS / h * 100, ar: hAR == null ? null : hAR / (+bike.rider.comBrake || h) * 100,
       ic: fromH(ic), icG: fromH(icG), Q: fromH(Q), brakeIC: fromH(icH(m, st, m.caliperOn)), chain: ch,
       hAS, hAR, rc, fc,
     };
@@ -453,7 +467,7 @@
   return {
     DEG, GRAV, PATM, PSI, LBIN, BODY_NAMES,
     v, P, add, sub, mul, dist, apply,
-    sprocketR, rearAxle0, headTop, frontAxle, forkPoints, crownT, model, solve, sweep, icH,
+    sprocketR, rearAxle0, headTop, frontAxle, forkPoints, crownT, cockpit, model, solve, sweep, icH,
     chain, chainGrowth, tangent, ground, geometry, airParts, airGain, springForce, springFor,
     rearKinematics, rearAt, rearAtTravel, pose, antis, loads, rearSag, frontSag, analyze,
   };

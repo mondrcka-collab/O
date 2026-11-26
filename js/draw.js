@@ -20,7 +20,7 @@
     const ht = gr.to(E.headTop(bike)), ra = gr.to(Ra), fa = gr.to(Fa);
     const sta = bike.frame.sta * E.DEG;
     const saddle = gr.to(v(-Math.cos(sta) * (+bike.frame.st + 230), Math.sin(sta) * (+bike.frame.st + 230)));
-    let ymax = Math.max(ht.y, saddle.y + 40, ra.y + gr.Rr, fa.y + gr.Rf) + 40;
+    let ymax = Math.max(ht.y, gr.to(E.cockpit(bike).bar).y + 40, saddle.y + 40, ra.y + gr.Rr, fa.y + gr.Rf) + 40;
     if (withCom) ymax = Math.max(ymax, +bike.rider.com + 60);
     return { x0: ra.x - gr.Rr - 50, x1: fa.x + gr.Rf + 50, y0: -60, y1: ymax };
   }
@@ -133,6 +133,16 @@
     tube(fk.crownFwd, Fa, 34, 'var(--stanchion)');
     tube(seal, Fa, 50, 'var(--front)');
     tube(htT, htB, 52);
+    // cockpit: spacers, stem, bar
+    {
+      const ck = E.cockpit(bike);
+      tube(htT, ck.top, 40, 'var(--ink2)');
+      tube(ck.top, ck.capTop, 44, 'var(--frame)');
+      tube(ck.stemC, ck.clamp, 36, 'var(--frame)');
+      tube(ck.clamp, ck.bar, 26, 'var(--frame)');
+      const b = S(ck.bar);
+      out.push(`<circle cx="${f1(b.x)}" cy="${f1(b.y)}" r="${f1(Math.max(3, 18 * k))}" fill="var(--frame)" stroke="var(--bg)" stroke-width="1.5"/>`);
+    }
     if (o.res && o.res.sag) {
       const ds = Math.max(0, o.res.sag.front.s - o.s), ring = E.add(seal, E.mul(fk.d, -ds));
       const a = S(E.add(ring, E.mul(fk.n, 20))), b = S(E.add(ring, E.mul(fk.n, -20)));
@@ -200,6 +210,8 @@
       line(v(fc.x, 0), v(fc.x, Math.max(h, an.hAS || 0, an.hAR || 0) + 40), 'var(--ink2)', 1, '3 4');
       line(v(fc.x - 60, h), v(fc.x + 60, h), 'var(--ink)', 1.5);
       labels.push({ p: SG(v(fc.x + 8, h)), t: 'ťažisko ' + h + ' mm', a: 'start', dy: 18 });
+      const hb = +bike.rider.comBrake;
+      if (hb && Math.abs(hb - h) > 20) { line(v(fc.x - 40, hb), v(fc.x + 40, hb), 'var(--aqua)', 1.5); labels.push({ p: SG(v(fc.x + 8, hb)), t: 'pri brzdení ' + hb + ' mm', a: 'start', dy: 18 }); }
       // link lines to the IC
       const icG = an.icG;
       if (m.type === 'fourbar' && m.axleOn === 'cp' && icG) {
