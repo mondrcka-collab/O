@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinematika odpruženia MTB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="band top">
+  <div class="brand">
+    <h1>Kinematika odpruženia</h1>
+    <p class="sub" id="bikeNote">Zadaj geometriu a body zadnej stavby, nasaď tlmiče a jazdca – uvidíš sag, správanie v zdvihu a odporúčaný tlak.</p>
+  </div>
+  <div class="bikebar">
+    <label class="fld wide" for="bikeSel"><span>Bicykel</span><select id="bikeSel"></select></label>
+    <div class="btnrow">
+      <select id="addSel" aria-label="Pridať bicykel zo šablóny"></select>
+      <button type="button" id="btnDup">Duplikovať</button>
+      <button type="button" id="btnDel">Zmazať</button>
+      <button type="button" id="btnUndo" title="Ctrl+Z">Späť</button>
+      <button type="button" id="btnIO">Export / import</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="band stage">
+    <div class="drawing">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Stav bicykla">
+          <button type="button" data-view="top">Bez jazdca</button>
+          <button type="button" data-view="sag" class="on">S jazdcom (sag)</button>
+          <button type="button" data-view="manual">Ručne</button>
+        </div>
+        <button type="button" id="btnPlay" class="ghost">Prehrať zdvih</button>
+        <div class="layers">
+          <label><input type="checkbox" id="lyCons" checked> Anti-squat/rise</label>
+          <label><input type="checkbox" id="lyPath" checked> Dráha osi</label>
+          <label><input type="checkbox" id="lyChain" checked> Reťaz</label>
+          <label><input type="checkbox" id="lyCom" checked> Jazdec</label>
+        </div>
+        <button type="button" id="btnEdit" class="ghost">Upraviť body</button>
+      </div>
+      <div class="fig bikefig" id="bikeFig"><svg id="bikeSvg" role="img" aria-label="Bočný pohľad na bicykel s mechanizmom zadného odpruženia"></svg></div>
+      <div class="editbar" id="editBar" hidden>
+        <p class="hint">Ťahaj body myšou alebo prstom. Fotku bicykla (pohľad zo strany s prevodmi) môžeš vložiť pod nákres a body nastaviť presne na čapy.</p>
+        <div class="btnrow">
+          <label class="filebtn">Vložiť fotku<input type="file" id="photoIn" accept="image/*"></label>
+          <button type="button" id="btnAlign" disabled>Zarovnať fotku na osi</button>
+          <label class="fld inline" for="photoOp"><span>Priehľadnosť</span><input type="range" id="photoOp" min="0.1" max="1" step="0.05" value="0.6"></label>
+          <label><input type="checkbox" id="photoFlip"> Zrkadliť</label>
+          <button type="button" id="btnPhotoDel" disabled>Odstrániť fotku</button>
+        </div>
+        <p class="hint strong" id="alignMsg" hidden></p>
+      </div>
+      <div class="scrub" id="scrub">
+        <label class="fld" for="rearRange"><span>Zadný zdvih <b id="rearVal">0 mm</b></span><input type="range" id="rearRange" min="0" max="1000" value="0"></label>
+        <label class="fld" for="frontRange"><span>Predný zdvih <b id="frontVal">0 mm</b></span><input type="range" id="frontRange" min="0" max="1000" value="0"></label>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <aside class="results" aria-live="polite">
+      <div class="sagcards">
+        <div class="card sag rear">
+          <h2>Zadný sag</h2>
+          <div class="big" id="sagRear">–</div>
+          <div class="meter"><span class="fill" id="sagRearBar"></span><span class="tgt" id="sagRearTgt"></span></div>
+          <p class="det" id="sagRearDet"></p>
+        </div>
+        <div class="card sag front">
+          <h2>Predný sag</h2>
+          <div class="big" id="sagFront">–</div>
+          <div class="meter"><span class="fill" id="sagFrontBar"></span><span class="tgt" id="sagFrontTgt"></span></div>
+          <p class="det" id="sagFrontDet"></p>
+        </div>
+      </div>
+      <div class="card quick" id="quick"></div>
+      <div class="card rec" id="rec"></div>
+      <div class="card">
+        <h2>Geometria</h2>
+        <div class="scroll"><table class="geo" id="geoTable"></table></div>
+      </div>
+      <div class="msgs" id="msgs"></div>
+    </aside>
+  </section>
+
+  <section class="band charts">
+    <div class="head">
+      <h2>Ako bicykel prechádza zdvihom</h2>
+      <p>Kliknutím do grafu nastavíš bicykel na danú polohu zdvihu. Predná vidlica je pri zadných krivkách v sagu.</p>
+    </div>
+    <div class="grid" id="charts"></div>
+    <details class="tablebox">
+      <summary>Tabuľka hodnôt</summary>
+      <div class="scroll"><table class="num" id="valTable"></table></div>
+    </details>
+  </section>
+
+  <section class="band setup">
+    <div class="head">
+      <h2>Nastavenie bicykla</h2>
+      <p>Všetky dĺžky sú v mm. Súradnice bodov sú od stredu stredového zloženia: x dopredu, y hore, v polohe ako na nákrese (bez jazdca).</p>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="panel" id="panel"></div>
+  </section>
+
+  <section class="band about">
+    <h2>Ako to počítam</h2>
+    <div class="cols">
+      <div>
+        <h3>Zadná stavba</h3>
+        <p>Mechanizmus sa rieši ako štvorčap (alebo jednočap, voliteľne s ďalším vahadlom pre 6-čap). Pre každú polohu tlmiča od oka-oka po koniec zdvihu sa nájde poloha všetkých článkov. Prevod je zvislý pohyb osi kolesa delený pohybom tlmiča.</p>
+        <p><b>Anti-squat</b>: priesečník línie reťaze s priamkou os–okamžitý stred otáčania (IC), čiara od stopy kolesa cez tento bod až nad prednú stopu; výška v pomere k ťažisku. <b>Anti-rise</b>: čiara od stopy cez IC článku so strmeňom brzdy.</p>
+        <p><b>Pedal kickback</b>: o koľko stupňov reťaz pootočí kľukami dozadu, keď sa zadné koleso voči zemi neotáča.</p>
+      </div>
+      <div>
+        <h3>Tlmiče a sag</h3>
+        <p>Vzduchová pružina: kladná a záporná komora, vyrovnané v top-oute, izotermické stláčanie (n = 1). Tokeny zmenšujú kladnú komoru. Pružina: sila = tuhosť × (stlačenie + predpätie).</p>
+        <p>Zaťaženie: celková hmotnosť × podiel na zadnom kolese, mínus neodpružená hmotnosť. Sag je poloha, kde sila na kolese (sila tlmiča ÷ prevod) vyrovná záťaž. Vidlica sa stláča v osi hlavy, preto sa zvislá sila delí sínusom uhla hlavy.</p>
+      </div>
+      <div>
+        <h3>Čo treba vedieť</h3>
+        <p>Objemy komôr a priemery piestov sú všeobecné odhady. Najpresnejšie to bude, keď raz zmeriaš skutočný sag pri známom tlaku a v záložke Tlmič/Vidlica stlačíš <b>Kalibrovať</b>. Model nerieši tlmenie, trenie tesnení ani flex.</p>
+        <p>Preset Nicolai G1 používa verejné čísla geometrie (G1 29, 2021); polohy čapov sú dopočítané tak, aby sedel zdvih 175 mm, progresivita okolo 28 % a anti-squat/anti-rise v sagu 100/62 %. Over ich podľa fotky svojho rámu.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="ioDlg">
+  <form method="dialog" class="dlg">
+    <h2>Export / import</h2>
+    <p>Skopíruj JSON aktuálneho bicykla alebo sem vlož JSON a importuj ho ako nový bicykel.</p>
+    <textarea id="ioText" spellcheck="false" aria-label="JSON bicykla"></textarea>
+    <p class="hint" id="ioMsg"></p>
+    <div class="btnrow">
+      <button type="button" id="ioCopy">Kopírovať</button>
+      <label class="filebtn">Načítať súbor<input type="file" id="ioFile" accept="application/json,.json"></label>
+      <button type="button" id="ioImport" class="primary">Importovať ako nový</button>
+      <button value="close">Zavrieť</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/engine.js"></script>
+<script src="js/presets.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
